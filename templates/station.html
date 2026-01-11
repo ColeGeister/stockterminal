@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Stock Command Station</title>
+    
+    <style>
+        /* --- GLOBAL STYLES --- */
+        body { 
+            background-color: #0d0d0d; 
+            color: white; 
+            font-family: 'Segoe UI', Roboto, Helvetica, sans-serif; 
+            text-align: center; 
+            margin: 0;
+        }
+
+        /* --- NAVIGATION BAR --- */
+        .nav-bar { 
+            background: #1a1a1a; 
+            padding: 20px; 
+            border-bottom: 1px solid #333; 
+            margin-bottom: 40px; 
+            display: flex; 
+            justify-content: center; 
+            gap: 40px;
+        }
+        .nav-link { 
+            color: #888; 
+            text-decoration: none; 
+            font-size: 18px; 
+            font-weight: 600; 
+            text-transform: uppercase; 
+            transition: 0.3s;
+            padding-bottom: 5px;
+        }
+        .nav-link:hover { color: white; }
+        
+        /* Active State for this page */
+        .active-page { 
+            color: #00C805; 
+            border-bottom: 2px solid #00C805; 
+        }
+        
+        /* --- SEARCH BAR --- */
+        input { 
+            padding: 12px; 
+            width: 150px; 
+            font-size: 20px; 
+            text-transform: uppercase; 
+            text-align: center;
+            border-radius: 8px; 
+            border: 1px solid #333; 
+            outline: none; 
+            background: #1a1a1a; 
+            color: white; 
+            margin-bottom: 20px;
+            transition: 0.3s;
+        }
+        input:focus { border-color: #555; width: 180px; }
+
+        /* --- MAIN PRICE DISPLAY --- */
+        #symbol-display { font-size: 20px; letter-spacing: 2px; color: #888; font-weight: 600; }
+        #price-display { font-size: 90px; font-weight: 700; margin: 5px 0; letter-spacing: -2px; }
+        
+        #percent-display { 
+            font-size: 22px; 
+            font-weight: 600; 
+            padding: 6px 15px; 
+            border-radius: 6px; 
+            display: inline-block; 
+            margin-bottom: 30px;
+        }
+
+        /* --- STATS GRID --- */
+        .stats-container {
+            display: grid; 
+            grid-template-columns: repeat(4, 1fr); 
+            gap: 15px; 
+            max-width: 600px; 
+            margin: 0 auto 50px auto;
+            padding: 0 20px;
+        }
+        
+        .stat-box { 
+            background-color: #161616; 
+            padding: 15px; 
+            border-radius: 10px; 
+            border: 1px solid #222; 
+            text-align: left;
+        }
+        .stat-label { font-size: 11px; color: #666; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 5px; }
+        .stat-value { font-size: 18px; font-weight: 600; color: #eee; }
+
+        /* --- NEWS SECTION --- */
+        .news-wrapper { max-width: 700px; margin: 0 auto; text-align: left; padding: 0 20px 50px 20px;}
+        .news-header { 
+            font-size: 14px; color: #555; margin-bottom: 15px; 
+            text-transform: uppercase; letter-spacing: 1px; border-bottom: 1px solid #333; padding-bottom: 5px;
+        }
+        
+        .news-item { 
+            background: #161616; 
+            padding: 15px; 
+            margin-bottom: 12px; 
+            border-radius: 8px; 
+            border-left: 3px solid #333; 
+            transition: all 0.2s ease;
+        }
+        .news-item:hover { transform: translateX(5px); background: #1f1f1f; border-left-color: #00C805; }
+        
+        .news-source { font-size: 11px; color: #888; text-transform: uppercase; margin-bottom: 4px; }
+        .news-headline { font-size: 16px; color: #ddd; text-decoration: none; display: block; line-height: 1.4; }
+        .news-headline:hover { color: white; }
+
+        /* --- DYNAMIC COLORS --- */
+        .up { color: #00ff0a; } 
+        .down { color: #ff3b30; }
+        .bg-up { background-color: rgba(0, 255, 10, 0.15); color: #00ff0a; }
+        .bg-down { background-color: rgba(255, 59, 48, 0.15); color: #ff3b30; }
+
+    </style>
+</head>
+<body>
+
+    <div class="nav-bar">
+        <a href="/" class="nav-link">Home</a>
+        <a href="/station" class="nav-link active-page">Stock Station</a>
+    </div>
+
+    <input type="text" id="tickerInput" value="NVDA" onchange="fetchStock()" placeholder="SYMBOL">
+
+    <div id="symbol-display">---</div>
+    <div id="price-display">---</div>
+    <div id="percent-display">---</div>
+
+    <div class="stats-container">
+        <div class="stat-box"><div class="stat-label">Open</div><div class="stat-value" id="open-val">---</div></div>
+        <div class="stat-box"><div class="stat-label">High</div><div class="stat-value" id="high-val">---</div></div>
+        <div class="stat-box"><div class="stat-label">Low</div><div class="stat-value" id="low-val">---</div></div>
+        <div class="stat-box"><div class="stat-label">Volume</div><div class="stat-value" id="vol-val">---</div></div>
+    </div>
+
+    <div class="news-wrapper">
+        <div class="news-header">Latest Market Headlines</div>
+        <div id="news-box">
+            <div style="color:#555; padding:10px;">Loading news...</div>
+        </div>
+    </div>
+
+    <script>
+        async function fetchStock() {
+            let symbol = document.getElementById("tickerInput").value;
+            
+            try {
+                let response = await fetch("/get_stock", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ symbol: symbol })
+                });
+
+                let data = await response.json();
+
+                if (!data.error) {
+                    // Update Text
+                    document.getElementById("symbol-display").innerText = data.symbol;
+                    document.getElementById("price-display").innerText = data.price;
+                    document.getElementById("open-val").innerText = data.open;
+                    document.getElementById("high-val").innerText = data.high;
+                    document.getElementById("low-val").innerText = data.low;
+                    document.getElementById("vol-val").innerText = data.volume;
+                    
+                    // Update Colors
+                    let dispPer = document.getElementById("percent-display");
+                    let dispPrice = document.getElementById("price-display");
+                    let sign = data.change >= 0 ? "+" : "";
+                    
+                    dispPer.innerText = `${sign}${data.percent}`;
+
+                    if (data.change >= 0) {
+                        dispPrice.className = "up"; dispPer.className = "bg-up";
+                    } else {
+                        dispPrice.className = "down"; dispPer.className = "bg-down";
+                    }
+
+                    // Render News
+                    let newsHTML = "";
+                    if(data.news.length > 0) {
+                        data.news.forEach(article => {
+                            newsHTML += `
+                                <div class="news-item">
+                                    <div class="news-source">${article.source}</div>
+                                    <a href="${article.url}" target="_blank" class="news-headline">${article.headline}</a>
+                                </div>
+                            `;
+                        });
+                    } else {
+                        newsHTML = "<div style='color:#555; padding:10px;'>No recent news found.</div>";
+                    }
+                    document.getElementById("news-box").innerHTML = newsHTML;
+                }
+            } catch (err) { console.log(err); }
+        }
+
+        // Run immediately on load
+        fetchStock();
+        
+        // Refresh every 30 seconds
+        setInterval(fetchStock, 30000);
+    </script>
+
+</body>
+</html>

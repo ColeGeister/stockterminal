@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Sector Heatmap</title>
+    <style>
+        body { background-color: #0d0d0d; color: white; font-family: 'Segoe UI', sans-serif; text-align: center; margin: 0; }
+        .nav-bar { background: #1a1a1a; padding: 20px; border-bottom: 1px solid #333; display:flex; justify-content:center; gap:30px;}
+        .nav-link { color: #888; text-decoration: none; font-size: 18px; font-weight: 600; text-transform: uppercase; }
+        .active { color: #00C805; }
+
+        .container { max-width: 1000px; margin: 40px auto; padding: 20px; }
+        .sector-row { 
+            display: flex; justify-content: space-between; padding: 20px; margin-bottom: 12px; 
+            border-radius: 8px; border: 1px solid #333; transition: 0.3s;
+        }
+        .sector-name { font-weight: bold; font-size: 20px; }
+        .sector-val { font-weight: 800; font-size: 20px; }
+
+        .bg-green { background: rgba(0, 255, 10, 0.1); border-color: #00ff0a; }
+        .bg-red { background: rgba(255, 59, 48, 0.1); border-color: #ff3b30; }
+        .text-green { color: #00ff0a; } .text-red { color: #ff3b30; }
+    </style>
+</head>
+<body>
+    <div class="nav-bar">
+        <a href="/" class="nav-link">Home</a>
+        <a href="/station" class="nav-link">Station</a>
+        <a href="/sectors" class="nav-link active">Sectors</a>
+        <a href="/catalysts" class="nav-link">Catalysts</a>
+    </div>
+
+    <h1>SECTOR PERFORMANCE (Intraday)</h1>
+    <div class="container" id="sector-list">Loading...</div>
+
+    <script>
+        async function loadSectors() {
+            let res = await fetch("/get_sectors");
+            let data = await res.json();
+            let html = "";
+            
+            data.all.forEach(sec => {
+                let val = parseFloat(sec.changesPercentage);
+                let bg = val >= 0 ? "bg-green" : "bg-red";
+                let text = val >= 0 ? "text-green" : "text-red";
+                
+                html += `
+                    <div class="sector-row ${bg}">
+                        <span class="sector-name">${sec.sector}</span>
+                        <span class="sector-val ${text}">${sec.changesPercentage}</span>
+                    </div>
+                `;
+            });
+            document.getElementById("sector-list").innerHTML = html;
+        }
+        loadSectors();
+    </script>
+</body>
+</html>
